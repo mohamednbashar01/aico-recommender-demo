@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نموذج التوصيات وتاريخ الطفل - Rule-Based Simulator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <div class="app-title">
+        <h1>نظام تاريخ الطفل و Rule-Based Recommendation Model</h1>
+        <p>بيئة اختبار وتوضيح للخوارزمية وبيانات الباك اند — بدون أيقونات، ألوان أحادية (أسود / رمادي / أبيض)</p>
+      </div>
+      <div class="profile-bar">
+        <label for="profile-select">سيناريو جاهز:</label>
+        <select id="profile-select"></select>
+        <button id="btn-reset-empty" class="btn btn-sm" type="button">مسح السجل (بدء فارغ)</button>
+      </div>
+    </header>
+
+    <div class="banner-notice">
+      <strong>الحالة الحالية:</strong>
+      <span id="active-child-label">-</span> |
+      <span id="active-sessions-count" class="mono">0 جلسات</span> |
+      <span id="active-adv2-status">Adventure 2: مغلق</span>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" type="button" data-tab="tab-dashboard">لوحة المهارات والتوصيات</button>
+      <button class="tab-btn" type="button" data-tab="tab-simulator">محاكاة جلسة لعب جديدة</button>
+      <button class="tab-btn" type="button" data-tab="tab-history">سجل اللعب (History)</button>
+      <button class="tab-btn" type="button" data-tab="tab-backend">تقرير الأب و JSON للباك اند</button>
+    </nav>
+
+    <!-- Tab 1: Dashboard (Skills + Recommendations + Rule Trace) -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div id="skills-grid" class="grid-3"></div>
+
+      <div class="grid-2">
+        <div>
+          <div class="card-title">التوصيات الناتجة (Recommendations Output)</div>
+          <div id="recommendations-list"></div>
+        </div>
+        <div>
+          <div class="card-title">تتبع القواعد (Rule Engine Trace - لماذا ظهرت هذه التوصيات؟)</div>
+          <div id="rule-trace-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Simulator -->
+    <section id="tab-simulator" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">إدخال بيانات جلسة لعب جديدة</div>
+
+          <div class="form-grid" style="margin-bottom: 14px;">
+            <div class="form-group">
+              <label for="sim-game">اللعبة (Game)</label>
+              <select id="sim-game"></select>
+            </div>
+            <div class="form-group">
+              <label for="sim-difficulty">مستوى الصعوبة (Difficulty)</label>
+              <select id="sim-difficulty">
+                <option value="1">1 - Easy (x0.80)</option>
+                <option value="2">2 - Medium (x0.92)</option>
+                <option value="3">3 - Hard (x1.00)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="preset-row">
+            <span style="font-size: 13px; font-weight: 600; align-self: center;">تعبئة سريعة:</span>
+            <button id="preset-good" class="btn btn-sm" type="button">أداء ممتاز</button>
+            <button id="preset-avg" class="btn btn-sm" type="button">أداء متوسط</button>
+            <button id="preset-weak" class="btn btn-sm" type="button">أداء ضعيف / إحباط</button>
+          </div>
+
+          <hr class="divider">
+          <div style="font-size: 13px; font-weight: 700; margin-bottom: 10px;">بيانات الجلسة المشتركة (Common Session Data)</div>
+          <div class="form-grid" style="margin-bottom: 14px;">
+            <div class="form-group">
+              <label for="sim-duration">المدة بالثواني (duration_seconds)</label>
+              <input id="sim-duration" type="number" min="5" max="600" value="45">
+            </div>
+            <div class="form-group">
+              <label for="sim-hints">المساعدات المستخدمة (hints_used)</label>
+              <input id="sim-hints" type="number" min="0" max="10" value="0">
+            </div>
+            <div class="form-group">
+              <label for="sim-completed">هل أكمل المرحلة؟ (is_completed)</label>
+              <select id="sim-completed">
+                <option value="true">نعم - مكتملة (true)</option>
+                <option value="false">لا - خرج قبل النهاية (false)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="sim-age">عمر الطفل (age_months)</label>
+              <select id="sim-age">
+                <option value="66">4-6 سنوات (x1.30 وقت)</option>
+                <option value="84" selected>7-9 سنوات (x1.00 وقت)</option>
+                <option value="126">10-12 سنة (x0.85 وقت)</option>
+              </select>
+            </div>
+          </div>
+
+          <hr class="divider">
+          <div style="font-size: 13px; font-weight: 700; margin-bottom: 10px;">مقاييس اللعبة الخاصة (Game-Specific Metrics)</div>
+          <div id="sim-metrics-container" class="form-grid"></div>
+
+          <div style="margin-top: 18px; display: flex; align-items: center; gap: 12px;">
+            <button id="btn-add-session" class="btn btn-primary" type="button">تسجيل الجلسة وتحديث التوصيات</button>
+          </div>
+          <div id="sim-added-msg" class="banner-notice" style="display: none; margin-top: 12px;"></div>
+        </div>
+
+        <div>
+          <div class="card card-muted card-highlight">
+            <div class="card-title">معاينة الحساب اللحظي (Live Score Preview)</div>
+            <div class="grid-3" style="text-align: center; margin-bottom: 12px;">
+              <div>
+                <div class="kpi-label">Normalized Score</div>
+                <div id="preview-raw-score" class="kpi-value mono">0</div>
+              </div>
+              <div>
+                <div class="kpi-label">Multiplier</div>
+                <div id="preview-multiplier" class="kpi-value mono" style="font-size: 16px; padding-top: 8px;">Easy (x0.6)</div>
+              </div>
+              <div>
+                <div class="kpi-label">Weighted Score</div>
+                <div id="preview-weighted-score" class="kpi-value mono">0</div>
+              </div>
+            </div>
+            <hr class="divider">
+            <p style="font-size: 13px; color: var(--text-secondary);">
+              يتم حساب الدرجة الموحدة (0-100) من مقاييس اللعبة مع حد زمني مخصص للعمر واللعبة، ثم ضربها في معامل الصعوبة (Easy=0.80, Medium=0.92, Hard=1.00) قبل تحديث المتوسط المتحرك (EMA) للمهارة.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: History -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <div class="card-title">سجل جلسات الطفل (Game Sessions History)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>اللعبة</th>
+                <th>Adventure</th>
+                <th>المستوى</th>
+                <th>Raw Score</th>
+                <th>Weighted Score</th>
+                <th>المدة</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Parent Report & Backend JSON -->
+    <section id="tab-backend" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">معاينة تقرير الأب (Parent Report)</div>
+          <div class="grid-2" style="margin-bottom: 14px;">
+            <div class="card card-muted" style="margin-bottom: 0;">
+              <div class="kpi-label">إجمالي الجلسات</div>
+              <div id="rep-total-sessions" class="kpi-value mono">0</div>
+            </div>
+            <div class="card card-muted" style="margin-bottom: 0;">
+              <div class="kpi-label">وقت اللعب</div>
+              <div id="rep-play-time" class="kpi-value">0 دقيقة</div>
+            </div>
+            <div class="card card-muted" style="margin-bottom: 0;">
+              <div class="kpi-label">نسبة الإكمال</div>
+              <div id="rep-comp-rate" class="kpi-value mono">0%</div>
+            </div>
+            <div class="card card-muted" style="margin-bottom: 0;">
+              <div class="kpi-label">Adventure 2</div>
+              <div id="rep-adv2" class="kpi-value" style="font-size: 20px; padding-top: 6px;">مغلق</div>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 12px;">
+            <strong style="font-size: 14px;">نقاط القوة:</strong>
+            <ul id="rep-strengths" class="list-clean"></ul>
+          </div>
+          <div style="margin-bottom: 12px;">
+            <strong style="font-size: 14px;">نقاط تحتاج تحسين:</strong>
+            <ul id="rep-improvements" class="list-clean"></ul>
+          </div>
+          <div>
+            <strong style="font-size: 14px;">نصائح للأب:</strong>
+            <ul id="rep-tips" class="list-clean"></ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>بيانات JSON لفريق الباك اند</span>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <select id="json-view-select">
+                <option value="recommendations">Skill Profiles & Recommendations</option>
+                <option value="parent_report">Parent Report JSON</option>
+                <option value="last_session">Last Session Payload</option>
+              </select>
+              <button id="btn-copy-json" class="btn btn-sm btn-primary" type="button">نسخ JSON</button>
+            </div>
+          </div>
+          <pre id="json-output" class="json-box"></pre>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
